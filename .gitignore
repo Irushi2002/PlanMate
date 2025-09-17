@@ -1,0 +1,13 @@
+# Node
+node_modules/
+npm-debug.log
+.env
+
+# Build output
+dist/
+build/
+
+# System / editor
+.DS_Store
+Thumbs.db
+.vscode/
