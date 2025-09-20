@@ -1,182 +1,179 @@
-// import logo from './logo.svg';
 import './App.css';
-
-// function App() {
-//   return (
-//     <div className="App">
-//       <header className="App-header">
-//         <img src={logo} className="App-logo" alt="logo" />
-//         <p>
-//           Edit <code>src/App.js</code> and save to reload.
-//         </p>
-//         <a
-//           className="App-link"
-//           href="https://reactjs.org"
-//           target="_blank"
-//           rel="noopener noreferrer"
-//         >
-//           Learn React
-//         </a>
-//       </header>
-//     </div>
-//   );
-// }
-
-// export default App;
-
-
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-
+import { authAPI, taskAPI } from './utils/api';
 import HomeScreen from './components/HomeScreen';
-import SignUpScreen from './components/SignUpScreen';
 import LoginScreen from './components/LoginScreen';
+import SignUpScreen from './components/SignUpScreen';
 import DashboardScreen from './components/DashboardScreen';
-import TasksScreen from './components/TasksScreen';
 import AddTaskScreen from './components/AddTaskScreen';
 import EditTaskScreen from './components/EditTaskScreen';
+import './App.css';
 
-import { taskAPI } from './utils/api';
-
-const App = () => {
-  // DEBUG: Set user as authenticated by default
-  const [user, setUser] = useState({ name: 'Test', email: 'test@email.com', isAuthenticated: true });
+function App() {
+  const [user, setUser] = useState(null);
   const [tasks, setTasks] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
-  // Fetch tasks from backend
-  const fetchTasks = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await taskAPI.getTasks();
-      setTasks(data.tasks || data); // adjust if your API returns {tasks: []}
-    } catch (err) {
-      setError(err.message || 'Failed to fetch tasks');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    if (user.isAuthenticated) {
-      fetchTasks();
-    }
-    // eslint-disable-next-line
-  }, [user.isAuthenticated]);
+    const initializeApp = async () => {
+      const token = localStorage.getItem('token');
+      if (token) {
+        try {
+          const userData = await authAPI.getMe();
+          setUser(userData.data);
+          await loadUserTasks();
+        } catch (error) {
+          console.error('Auth error:', error);
+          localStorage.removeItem('token');
+        }
+      }
+      setIsLoading(false);
+    };
 
-  const addTask = async (taskData) => {
+    initializeApp();
+  }, []);
+
+  const loadUserTasks = async () => {
     try {
-      await taskAPI.createTask({ ...taskData, userEmail: user.email });
-      await fetchTasks();
-    } catch (err) {
-      setError(err.message || 'Failed to add task');
+      const response = await taskAPI.getTasks();
+      const tasksArray = response.data || [];
+      console.log('Loaded tasks:', tasksArray); // Debug log
+      setTasks(Array.isArray(tasksArray) ? tasksArray : []);
+    } catch (error) {
+      console.error('Error loading tasks:', error);
+      setTasks([]); // Ensure tasks is always an array
     }
   };
-  const login = (userData) => {
-    setUser({ ...userData, isAuthenticated: true });
+
+  const handleLogin = (userData) => {
+    setUser(userData);
+    loadUserTasks();
   };
 
-  const updateTask = async (id, updatedTask) => {
+  const handleLogout = async () => {
     try {
-      await taskAPI.updateTask(id, updatedTask);
-      await fetchTasks();
-    } catch (err) {
-      setError(err.message || 'Failed to update task');
+      await authAPI.logout();
+    } catch (error) {
+      console.error('Logout error:', error);
     }
+    localStorage.removeItem('token');
+    setUser(null);
+    setTasks([]);
   };
 
-  const toggleTask = async (id) => {
+  const handleAddTask = async (taskData) => {
     try {
-      await taskAPI.toggleTask(id);
-      await fetchTasks();
-    } catch (err) {
-      setError(err.message || 'Failed to toggle task');
+      const response = await taskAPI.createTask(taskData);
+      // After successfully creating the task, reload all tasks from database
+      await loadUserTasks();
+      return response.data;
+    } catch (error) {
+      console.error('Error adding task:', error);
+      throw error;
     }
   };
 
-  const deleteTask = async (id) => {
+  const handleUpdateTask = async (id, taskData) => {
+    try {
+      const response = await taskAPI.updateTask(id, taskData);
+      // Reload tasks from database to ensure UI is in sync
+      await loadUserTasks();
+      return response.data;
+    } catch (error) {
+      console.error('Error updating task:', error);
+      throw error;
+    }
+  };
+
+  const handleToggleTask = async (id) => {
+    try {
+      const response = await taskAPI.toggleTask(id);
+      // Reload tasks from database to show updated completion status
+      await loadUserTasks();
+    } catch (error) {
+      console.error('Error toggling task:', error);
+    }
+  };
+
+  const handleDeleteTask = async (id) => {
     try {
       await taskAPI.deleteTask(id);
-      await fetchTasks();
-    } catch (err) {
-      setError(err.message || 'Failed to delete task');
+      // Reload tasks from database to remove deleted task from UI
+      await loadUserTasks();
+    } catch (error) {
+      console.error('Error deleting task:', error);
     }
   };
 
-  const signUp = (userData) => {
-    setUser({ ...userData, isAuthenticated: true });
-  };
-
-  const logout = () => {
-    setUser({ name: '', email: '', isAuthenticated: false });
-  };
+  if (isLoading) {
+    return (
+      <div className="loading-container">
+        <div className="loading-spinner"></div>
+        <p>Loading PlanMate...</p>
+      </div>
+    );
+  }
 
   return (
     <Router>
-      <div className="app">
-        {loading && <div className="loading">Loading tasks...</div>}
-        {error && <div className="error">{error}</div>}
+      <div className="App">
         <Routes>
-          <Route path="/" element={<HomeScreen />} />
-          <Route path="/signup" element={<SignUpScreen onSignUp={signUp} />} />
           <Route 
-            path="/dashboard" 
-            element={
-              user.isAuthenticated ? 
-                <DashboardScreen 
-                  tasks={tasks.filter(task => task.userEmail === user.email)}
-                  user={user} 
-                  onToggleTask={toggleTask}
-                  onDeleteTask={deleteTask}
-                  onLogout={logout}
-                /> : 
-                <Navigate to="/signup" />
-            } 
+            path="/" 
+            element={user ? <Navigate to="/dashboard" /> : <HomeScreen />} 
           />
           <Route 
             path="/login" 
-            element={
-              user.isAuthenticated ? 
-                <Navigate to="/dashboard" /> :
-                <LoginScreen onLogin={login} />
-            }
+            element={user ? <Navigate to="/dashboard" /> : <LoginScreen onLogin={handleLogin} />} 
           />
           <Route 
-            path="/tasks" 
+            path="/signup" 
+            element={user ? <Navigate to="/dashboard" /> : <SignUpScreen onSignUp={handleLogin} />} 
+          />
+          <Route 
+            path="/dashboard" 
             element={
-              user.isAuthenticated ? 
-                <TasksScreen 
-                  tasks={tasks} 
-                  onToggleTask={toggleTask}
-                  onDeleteTask={deleteTask}
-                /> : 
-                <Navigate to="/signup" />
+              user ? (
+                <DashboardScreen 
+                  tasks={tasks}
+                  user={user}
+                  onToggleTask={handleToggleTask}
+                  onDeleteTask={handleDeleteTask}
+                  onLogout={handleLogout}
+                />
+              ) : (
+                <Navigate to="/login" />
+              )
             } 
           />
           <Route 
             path="/add-task" 
             element={
-              user.isAuthenticated ? 
-                <AddTaskScreen onAddTask={addTask} /> : 
-                <Navigate to="/signup" />
+              user ? (
+                <AddTaskScreen onAddTask={handleAddTask} />
+              ) : (
+                <Navigate to="/login" />
+              )
             } 
           />
           <Route 
             path="/edit-task/:id" 
             element={
-              user.isAuthenticated ? 
+              user ? (
                 <EditTaskScreen 
                   tasks={tasks} 
-                  onUpdateTask={updateTask} 
-                /> : 
-                <Navigate to="/signup" />
+                  onUpdateTask={handleUpdateTask} 
+                />
+              ) : (
+                <Navigate to="/login" />
+              )
             } 
           />
         </Routes>
       </div>
     </Router>
   );
-};
+}
 
 export default App;

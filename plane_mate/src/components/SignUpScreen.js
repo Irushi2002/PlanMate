@@ -1,286 +1,210 @@
-// import React, { useState } from 'react';
-// import { Link, useNavigate } from 'react-router-dom';
-
-// const SignUpScreen = ({ onSignUp }) => {
-//   const [formData, setFormData] = useState({
-//     name: '',
-//     email: '',
-//     password: ''
-//   });
-//   const navigate = useNavigate();
-
-//   const handleInputChange = (e) => {
-//     const { name, value } = e.target;
-//     setFormData(prev => ({
-//       ...prev,
-//       [name]: value
-//     }));
-//   };
-
-//   const handleSubmit = (e) => {
-//     e.preventDefault();
-//     if (formData.name && formData.email && formData.password) {
-//       onSignUp({
-//         name: formData.name,
-//         email: formData.email
-//       });
-//       navigate('/dashboard');
-//     }
-//   };
-
-//   return (
-//     <div className="home-container">
-//       <div className="home-card fade-in">
-//         <div className="card-header">
-//           <h1 className="home-title" style={{fontSize: '2rem', marginBottom: '8px'}}>PlanMate</h1>
-//           <p style={{color: '#6b7280'}}>Create your account</p>
-//         </div>
-        
-//         <form onSubmit={handleSubmit}>
-//           <div className="form-group">
-//             <label className="form-label">Name</label>
-//             <input 
-//               type="text" 
-//               name="name"
-//               value={formData.name}
-//               onChange={handleInputChange}
-//               className="form-input"
-//               placeholder="Enter your name"
-//               required
-//             />
-//           </div>
-          
-//           <div className="form-group">
-//             <label className="form-label">Email</label>
-//             <input 
-//               type="email" 
-//               name="email"
-//               value={formData.email}
-//               onChange={handleInputChange}
-//               className="form-input"
-//               placeholder="Enter your email"
-//               required
-//             />
-//           </div>
-          
-//           <div className="form-group">
-//             <label className="form-label">Password</label>
-//             <input 
-//               type="password" 
-//               name="password"
-//               value={formData.password}
-//               onChange={handleInputChange}
-//               className="form-input"
-//               placeholder="Create password"
-//               required
-//             />
-//           </div>
-          
-//           <button 
-//             type="submit"
-//             className="btn btn-success"
-//             style={{width: '100%', justifyContent: 'center', marginTop: '24px'}}
-//           >
-//             Sign Up
-//           </button>
-//         </form>
-
-//         {/* Character illustration */}
-//         <div style={{
-//           position: 'absolute',
-//           bottom: '-12px',
-//           right: '-12px',
-//           width: '48px',
-//           height: '64px',
-//           background: 'rgba(134, 239, 172, 0.4)',
-//           borderRadius: '50%'
-//         }}></div>
-//         <div style={{
-//           position: 'absolute',
-//           bottom: '16px',
-//           right: '40px',
-//           width: '24px',
-//           height: '32px',
-//           background: 'rgba(251, 191, 36, 0.6)',
-//           borderRadius: '50%'
-//         }}></div>
-        
-//         <div style={{textAlign: 'center', marginTop: '24px'}}>
-//           <Link 
-//             to="/"
-//             className="btn btn-secondary"
-//             style={{textDecoration: 'none'}}
-//           >
-//             ← Back to Home
-//           </Link>
-//         </div>
-//       </div>
-//     </div>
-//   );
-// };
-
-// export default SignUpScreen;
-
-
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { authAPI } from '../utils/api'; // Import the API utility
+import { authAPI } from '../utils/api';
 
 const SignUpScreen = ({ onSignUp }) => {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
-    password: ''
+    password: '',
+    confirmPassword: ''
   });
-
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+  const [validationErrors, setValidationErrors] = useState({});
   const navigate = useNavigate();
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
+    setFormData(prev => ({ ...prev, [name]: value }));
+    
+    // Clear specific validation error
+    if (validationErrors[name]) {
+      setValidationErrors(prev => ({ ...prev, [name]: '' }));
+    }
+    if (error) setError('');
+  };
+
+  const validateForm = () => {
+    const errors = {};
+    
+    if (!formData.name.trim()) {
+      errors.name = 'Name is required';
+    }
+    
+    if (!formData.email) {
+      errors.email = 'Email is required';
+    } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
+      errors.email = 'Please enter a valid email';
+    }
+    
+    if (!formData.password) {
+      errors.password = 'Password is required';
+    } else if (formData.password.length < 6) {
+      errors.password = 'Password must be at least 6 characters';
+    }
+    
+    if (formData.password !== formData.confirmPassword) {
+      errors.confirmPassword = 'Passwords do not match';
+    }
+
+    setValidationErrors(errors);
+    return Object.keys(errors).length === 0;
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (formData.name && formData.email && formData.password) {
-      setIsLoading(true);
-      setError('');
-
-      try {
-        // Make API call to register user
-        const response = await authAPI.register(formData);
-        console.log('User registered successfully:', response);
-
-        // Save the token to localStorage
-        localStorage.setItem('token', response.data.token);
-
-        // Call the parent's onSignUp if provided (for local state update)
-        if (onSignUp) {
-          onSignUp(response.data.user);
-        }
-
-        navigate('/dashboard');
-      } catch (error) {
-        console.error('Error registering user:', error);
-        setError(error.message || 'Registration failed. Please try again.');
-      } finally {
-        setIsLoading(false);
-      }
+    
+    if (!validateForm()) return;
+    
+    setIsLoading(true);
+    setError('');
+    
+    try {
+      const { confirmPassword, ...signUpData } = formData;
+      const response = await authAPI.register(signUpData);
+      localStorage.setItem('token', response.data.token);
+      if (onSignUp) onSignUp(response.data.user);
+      navigate('/dashboard');
+    } catch (error) {
+      setError(error.message || 'Registration failed. Please try again.');
+    } finally {
+      setIsLoading(false);
     }
   };
 
   return (
-    <div className="home-container">
-      <div className="home-card fade-in">
-        <div className="card-header">
-          <h1 className="home-title" style={{fontSize: '2rem', marginBottom: '8px'}}>PlanMate</h1>
-          <p style={{color: '#6b7280'}}>Create your account</p>
+    <div className="auth-container">
+      <div className="auth-card fade-in">
+        {/* Header */}
+        <div className="auth-header">
+          <Link to="/" className="back-button">
+            <span className="back-arrow">←</span>
+          </Link>
+          <div className="auth-logo">
+            <h1 className="auth-title">
+              <span className="title-gradient">Plan</span>Mate
+            </h1>
+          </div>
         </div>
-        
+
+        {/* Welcome Message */}
+        <div className="auth-welcome">
+          <h2>Create Account</h2>
+          <p>Join PlanMate and start organizing your life</p>
+        </div>
+
+        {/* Error Message */}
         {error && (
-          <div style={{
-            background: '#fef2f2',
-            border: '1px solid #fecaca',
-            color: '#dc2626',
-            padding: '12px',
-            borderRadius: '6px',
-            marginBottom: '20px'
-          }}>
+          <div className="error-message">
+            <span className="error-icon">⚠️</span>
             {error}
           </div>
         )}
-        
-        <form onSubmit={handleSubmit}>
+
+        {/* Sign Up Form */}
+        <form onSubmit={handleSubmit} className="auth-form">
           <div className="form-group">
-            <label className="form-label">Name</label>
-            <input
-              type="text"
-              name="name"
-              value={formData.name}
-              onChange={handleInputChange}
-              className="form-input"
-              placeholder="Enter your name"
-              required
-              disabled={isLoading}
-            />
+            <label className="form-label">Full Name</label>
+            <div className="input-wrapper">
+              <span className="input-icon">👤</span>
+              <input
+                type="text"
+                name="name"
+                value={formData.name}
+                onChange={handleInputChange}
+                className={`form-input ${validationErrors.name ? 'error' : ''}`}
+                placeholder="Enter your full name"
+                required
+                disabled={isLoading}
+              />
+            </div>
+            {validationErrors.name && (
+              <span className="field-error">{validationErrors.name}</span>
+            )}
           </div>
-          
+
           <div className="form-group">
-            <label className="form-label">Email</label>
-            <input
-              type="email"
-              name="email"
-              value={formData.email}
-              onChange={handleInputChange}
-              className="form-input"
-              placeholder="Enter your email"
-              required
-              disabled={isLoading}
-            />
+            <label className="form-label">Email Address</label>
+            <div className="input-wrapper">
+              <span className="input-icon">📧</span>
+              <input
+                type="email"
+                name="email"
+                value={formData.email}
+                onChange={handleInputChange}
+                className={`form-input ${validationErrors.email ? 'error' : ''}`}
+                placeholder="Enter your email"
+                required
+                disabled={isLoading}
+              />
+            </div>
+            {validationErrors.email && (
+              <span className="field-error">{validationErrors.email}</span>
+            )}
           </div>
-          
+
           <div className="form-group">
             <label className="form-label">Password</label>
-            <input
-              type="password"
-              name="password"
-              value={formData.password}
-              onChange={handleInputChange}
-              className="form-input"
-              placeholder="Create password"
-              required
-              disabled={isLoading}
-            />
+            <div className="input-wrapper">
+              <span className="input-icon">🔒</span>
+              <input
+                type="password"
+                name="password"
+                value={formData.password}
+                onChange={handleInputChange}
+                className={`form-input ${validationErrors.password ? 'error' : ''}`}
+                placeholder="Create a password"
+                required
+                disabled={isLoading}
+              />
+            </div>
+            {validationErrors.password && (
+              <span className="field-error">{validationErrors.password}</span>
+            )}
           </div>
-          
+
+          <div className="form-group">
+            <label className="form-label">Confirm Password</label>
+            <div className="input-wrapper">
+              <span className="input-icon">🔒</span>
+              <input
+                type="password"
+                name="confirmPassword"
+                value={formData.confirmPassword}
+                onChange={handleInputChange}
+                className={`form-input ${validationErrors.confirmPassword ? 'error' : ''}`}
+                placeholder="Confirm your password"
+                required
+                disabled={isLoading}
+              />
+            </div>
+            {validationErrors.confirmPassword && (
+              <span className="field-error">{validationErrors.confirmPassword}</span>
+            )}
+          </div>
+
           <button
             type="submit"
-            className="btn btn-success"
-            style={{width: '100%', justifyContent: 'center', marginTop: '24px'}}
+            className={`btn btn-primary btn-large ${isLoading ? 'loading' : ''}`}
             disabled={isLoading}
           >
-            {isLoading ? 'Creating Account...' : 'Sign Up'}
+            {isLoading ? (
+              <>
+                <span className="loading-spinner small"></span>
+                Creating Account...
+              </>
+            ) : (
+              'Create Account'
+            )}
           </button>
         </form>
 
-        {/* Character illustration */}
-        <div style={{
-          position: 'absolute',
-          bottom: '-12px',
-          right: '-12px',
-          width: '48px',
-          height: '64px',
-          background: 'rgba(134, 239, 172, 0.4)',
-          borderRadius: '50%'
-        }}></div>
-        <div style={{
-          position: 'absolute',
-          bottom: '16px',
-          right: '40px',
-          width: '24px',
-          height: '32px',
-          background: 'rgba(251, 191, 36, 0.6)',
-          borderRadius: '50%'
-        }}></div>
-        
-        <div style={{textAlign: 'center', marginTop: '24px'}}>
-          <div style={{ marginBottom: '12px' }}>
-            <span>Already have an account? </span>
-            <Link to="/login" className="btn btn-link" style={{ textDecoration: 'underline', color: '#2563eb' }}>
-              Log in
-            </Link>
-          </div>
-          <Link
-            to="/"
-            className="btn btn-secondary"
-            style={{textDecoration: 'none'}}
-          >
-            ← Back to Home
+        {/* Footer */}
+        <div className="auth-footer">
+          <p>Already have an account?</p>
+          <Link to="/login" className="auth-link">
+            Sign In
           </Link>
         </div>
       </div>

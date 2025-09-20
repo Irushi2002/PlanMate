@@ -1,380 +1,276 @@
-// import React, { useState } from 'react';
-// import { Link, useNavigate } from 'react-router-dom';
-
-
-// const AddTaskScreen = ({ onAddTask }) => {
-//   const [taskData, setTaskData] = useState({
-//     title: '',
-//     description: '',
-//     category: 'Personal',
-//     priority: 'Medium',
-//     date: new Date().toISOString().split('T')[0],
-//     time: '09:00'
-//   });
-
-//   const navigate = useNavigate();
-
-//   const handleInputChange = (e) => {
-//     const { name, value } = e.target;
-//     setTaskData(prev => ({
-//       ...prev,
-//       [name]: value
-//     }));
-//   };
-
-//   const handleSubmit = (e) => {
-//     e.preventDefault();
-//     if (taskData.title.trim()) {
-//       onAddTask(taskData);
-//       navigate('/dashboard');
-//     }
-//   };
-
-//   const handleCancel = () => {
-//     navigate(-1); // Go back to previous page
-//   };
-
-//   return (
-//     <div className="dashboard-container">
-//       {/* Header */}
-//       <div className="page-header">
-//         <div className="container">
-//           <div className="header-content">
-//             <div style={{display: 'flex', alignItems: 'center', gap: '16px'}}>
-//               <button onClick={handleCancel} className="btn btn-secondary">
-//                 ← Back
-//               </button>
-//               <h1 className="header-title">Add Task</h1>
-//             </div>
-//             <div className="header-actions">
-//               <Link to="/" className="btn btn-secondary">
-//                 🏠 Home
-//               </Link>
-//             </div>
-//           </div>
-//         </div>
-//       </div>
-
-//       <div className="container" style={{padding: '24px 20px'}}>
-//         <div className="form-container">
-//           <div className="card">
-//             <div className="card-header">
-//               <h2 className="card-title">Create New Task</h2>
-//             </div>
-            
-//             <form onSubmit={handleSubmit}>
-//               <div className="form-group">
-//                 <label className="form-label">Task Title *</label>
-//                 <input
-//                   type="text"
-//                   name="title"
-//                   value={taskData.title}
-//                   onChange={handleInputChange}
-//                   className="form-input"
-//                   placeholder="Enter task title"
-//                   required
-//                 />
-//               </div>
-
-//               <div className="form-group">
-//                 <label className="form-label">Description</label>
-//                 <textarea
-//                   name="description"
-//                   value={taskData.description}
-//                   onChange={handleInputChange}
-//                   className="form-textarea"
-//                   placeholder="Enter task description (optional)"
-//                 />
-//               </div>
-
-//               <div className="form-row">
-//                 <div className="form-group">
-//                   <label className="form-label">Category</label>
-//                   <select
-//                     name="category"
-//                     value={taskData.category}
-//                     onChange={handleInputChange}
-//                     className="form-select"
-//                   >
-//                     <option value="Personal">Personal</option>
-//                     <option value="Work">Work</option>
-//                     <option value="Health">Health</option>
-//                     <option value="Education">Education</option>
-//                   </select>
-//                 </div>
-
-//                 <div className="form-group">
-//                   <label className="form-label">Priority</label>
-//                   <select
-//                     name="priority"
-//                     value={taskData.priority}
-//                     onChange={handleInputChange}
-//                     className="form-select"
-//                   >
-//                     <option value="Low">Low</option>
-//                     <option value="Medium">Medium</option>
-//                     <option value="High">High</option>
-//                   </select>
-//                 </div>
-//               </div>
-
-//               <div className="form-row">
-//                 <div className="form-group">
-//                   <label className="form-label">Date</label>
-//                   <input
-//                     type="date"
-//                     name="date"
-//                     value={taskData.date}
-//                     onChange={handleInputChange}
-//                     className="form-input"
-//                     required
-//                   />
-//                 </div>
-
-//                 <div className="form-group">
-//                   <label className="form-label">Time</label>
-//                   <input
-//                     type="time"
-//                     name="time"
-//                     value={taskData.time}
-//                     onChange={handleInputChange}
-//                     className="form-input"
-//                     required
-//                   />
-//                 </div>
-//               </div>
-
-//               <div className="form-actions">
-//                 <button
-//                   type="button"
-//                   onClick={handleCancel}
-//                   className="btn btn-secondary"
-//                 >
-//                   Cancel
-//                 </button>
-//                 <button
-//                   type="submit"
-//                   className="btn btn-primary"
-//                 >
-//                   Add Task
-//                 </button>
-//               </div>
-//             </form>
-//           </div>
-//         </div>
-//       </div>
-//     </div>
-//   );
-// };
-
-// export default AddTaskScreen;
-
-
-
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { taskAPI } from '../utils/api'; // Import the API utility
+
+const categoryOptions = [
+  { value: 'Personal', label: 'Personal', icon: '🌱', color: '#CAE4DB' },
+  { value: 'Work', label: 'Work', icon: '💼', color: '#00303F' },
+  { value: 'Education', label: 'Education', icon: '🎓', color: '#A9D196' },
+  { value: 'Health', label: 'Health', icon: '💪', color: '#DCAF1C' }
+];
+
+const priorityOptions = [
+  { value: 'Low', label: 'Low Priority', icon: '🟢', color: '#A7D0C4' },
+  { value: 'Medium', label: 'Medium Priority', icon: '🟡', color: '#DCAF1C' },
+  { value: 'High', label: 'High Priority', icon: '🔴', color: '#D63384' }
+];
 
 const AddTaskScreen = ({ onAddTask }) => {
+  // Function to get a realistic default time (current time + 1 hour)
+  const getDefaultTime = () => {
+    const now = new Date();
+    now.setHours(now.getHours() + 1); // Add 1 hour to current time
+    return now.toTimeString().slice(0, 5); // Format as HH:MM
+  };
+
   const [taskData, setTaskData] = useState({
     title: '',
     description: '',
     category: 'Personal',
     priority: 'Medium',
     date: new Date().toISOString().split('T')[0],
-    time: '09:00'
+    time: getDefaultTime() // Set default to current time + 1 hour
   });
-
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const navigate = useNavigate();
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setTaskData(prev => ({
-      ...prev,
-      [name]: value
-    }));
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (taskData.title.trim()) {
-      setIsLoading(true);
-      setError('');
+    setTaskData(prev => ({ ...prev, [name]: value }));
+    if (error) setError('');
+    
+    // Clear any previous time validation errors when user changes date/time
+    if (name === 'date' || name === 'time') {
+      // Check if the selected date/time combination is in the past
+      const newTaskData = { ...taskData, [name]: value };
+      const selectedDateTime = new Date(`${newTaskData.date}T${newTaskData.time}`);
+      const now = new Date();
       
-      try {
-        // Make API call to create task
-        const response = await taskAPI.createTask(taskData);
-        console.log('Task created successfully:', response);
-        
-        // Call the parent's onAddTask if provided (for local state update)
-        if (onAddTask) {
-          onAddTask(response.data.task);
-        }
-        
-        navigate('/dashboard');
-      } catch (error) {
-        console.error('Error creating task:', error);
-        setError(error.message || 'Failed to create task. Please try again.');
-      } finally {
-        setIsLoading(false);
+      if (selectedDateTime < now) {
+        setError('Selected time is in the past. Please choose a future date and time.');
       }
     }
   };
 
-  const handleCancel = () => {
-    navigate(-1); // Go back to previous page
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    
+    if (!taskData.title.trim()) {
+      setError('Task title is required');
+      return;
+    }
+
+    // Validate that the selected date and time is not in the past
+    const selectedDateTime = new Date(`${taskData.date}T${taskData.time}`);
+    const now = new Date();
+    
+    if (selectedDateTime < now) {
+      setError('Cannot schedule tasks in the past. Please select a future date and time.');
+      return;
+    }
+
+    setIsLoading(true);
+    setError('');
+
+    // Log the data being sent
+    console.log('Submitting task data:', taskData);
+
+    try {
+      const result = await onAddTask(taskData);
+      console.log('Task creation result:', result);
+      navigate('/dashboard');
+    } catch (error) {
+      console.error('Task creation error:', error);
+      setError(error.message || 'Failed to create task. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
-    <div className="dashboard-container">
-      {/* Header */}
-      <div className="page-header">
-        <div className="container">
-          <div className="header-content">
-            <div style={{display: 'flex', alignItems: 'center', gap: '16px'}}>
-              <button onClick={handleCancel} className="btn btn-secondary">
-                ← Back
-              </button>
-              <h1 className="header-title">Add Task</h1>
-            </div>
-            <div className="header-actions">
-              <Link to="/" className="btn btn-secondary">
-                🏠 Home
-              </Link>
-            </div>
+    <div className="task-form-container">
+      <div className="task-form-card fade-in">
+        {/* Header */}
+        <div className="form-header">
+          <Link to="/dashboard" className="back-button">
+            <span className="back-arrow">←</span>
+            <span>Back to Dashboard</span>
+          </Link>
+          
+          <div className="form-title">
+            <h1>Create New Task</h1>
+            <p>Add a new task to stay organized and productive</p>
           </div>
         </div>
-      </div>
 
-      <div className="container" style={{padding: '24px 20px'}}>
-        <div className="form-container">
-          <div className="card">
-            <div className="card-header">
-              <h2 className="card-title">Create New Task</h2>
+        {/* Error Message */}
+        {error && (
+          <div className="error-message">
+            <span className="error-icon">⚠️</span>
+            {error}
+          </div>
+        )}
+
+        {/* Form */}
+        <form onSubmit={handleSubmit} className="task-form">
+          {/* Task Title */}
+          <div className="form-group">
+            <label className="form-label">
+              <span className="label-icon">📝</span>
+              Task Title *
+            </label>
+            <input
+              type="text"
+              name="title"
+              value={taskData.title}
+              onChange={handleInputChange}
+              className="form-input"
+              placeholder="Enter your task title..."
+              required
+              disabled={isLoading}
+              maxLength="100"
+            />
+            <div className="input-hint">
+              {100 - taskData.title.length} characters remaining
             </div>
-            
-            {error && (
-              <div style={{
-                background: '#fef2f2',
-                border: '1px solid #fecaca',
-                color: '#dc2626',
-                padding: '12px',
-                borderRadius: '6px',
-                marginBottom: '20px'
-              }}>
-                {error}
-              </div>
-            )}
-            
-            <form onSubmit={handleSubmit}>
-              <div className="form-group">
-                <label className="form-label">Task Title *</label>
+          </div>
+
+          {/* Task Description */}
+          <div className="form-group">
+            <label className="form-label">
+              <span className="label-icon">📄</span>
+              Description
+            </label>
+            <textarea
+              name="description"
+              value={taskData.description}
+              onChange={handleInputChange}
+              className="form-textarea"
+              placeholder="Add details about your task (optional)..."
+              disabled={isLoading}
+              maxLength="500"
+              rows="4"
+            />
+            <div className="input-hint">
+              {500 - (taskData.description?.length || 0)} characters remaining
+            </div>
+          </div>
+
+          {/* Category Selection */}
+          <div className="form-group">
+            <label className="form-label">
+              <span className="label-icon">🏷️</span>
+              Category
+            </label>
+            <div className="category-grid">
+              {categoryOptions.map(option => (
+                <button
+                  key={option.value}
+                  type="button"
+                  className={`category-option ${taskData.category === option.value ? 'selected' : ''}`}
+                  onClick={() => setTaskData(prev => ({ ...prev, category: option.value }))}
+                  disabled={isLoading}
+                  style={{ '--category-color': option.color }}
+                >
+                  <span className="option-icon">{option.icon}</span>
+                  <span className="option-label">{option.label}</span>
+                  {taskData.category === option.value && (
+                    <span className="selected-indicator">✓</span>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Priority Selection */}
+          <div className="form-group">
+            <label className="form-label">
+              <span className="label-icon">⚡</span>
+              Priority Level
+            </label>
+            <div className="priority-options">
+              {priorityOptions.map(option => (
+                <label
+                  key={option.value}
+                  className={`priority-option ${taskData.priority === option.value ? 'selected' : ''}`}
+                  style={{ '--priority-color': option.color }}
+                >
+                  <input
+                    type="radio"
+                    name="priority"
+                    value={option.value}
+                    checked={taskData.priority === option.value}
+                    onChange={handleInputChange}
+                    disabled={isLoading}
+                  />
+                  <span className="option-icon">{option.icon}</span>
+                  <span className="option-label">{option.label}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          {/* Date & Time Selection */}
+          <div className="form-group">
+            <label className="form-label">
+              <span className="label-icon">📅</span>
+              Due Date & Time
+            </label>
+            <div className="date-time-wrapper">
+              <div className="date-input-wrapper">
                 <input
-                  type="text"
-                  name="title"
-                  value={taskData.title}
+                  type="date"
+                  name="date"
+                  value={taskData.date}
                   onChange={handleInputChange}
-                  className="form-input"
-                  placeholder="Enter task title"
+                  className="form-input date-input"
+                  required
+                  disabled={isLoading}
+                  min={new Date().toISOString().split('T')[0]}
+                />
+              </div>
+              <div className="time-input-wrapper">
+                <input
+                  type="time"
+                  name="time"
+                  value={taskData.time}
+                  onChange={handleInputChange}
+                  className="form-input time-input"
                   required
                   disabled={isLoading}
                 />
               </div>
-
-              <div className="form-group">
-                <label className="form-label">Description</label>
-                <textarea
-                  name="description"
-                  value={taskData.description}
-                  onChange={handleInputChange}
-                  className="form-textarea"
-                  placeholder="Enter task description (optional)"
-                  disabled={isLoading}
-                />
-              </div>
-
-              <div className="form-row">
-                <div className="form-group">
-                  <label className="form-label">Category</label>
-                  <select
-                    name="category"
-                    value={taskData.category}
-                    onChange={handleInputChange}
-                    className="form-select"
-                    disabled={isLoading}
-                  >
-                    <option value="Personal">Personal</option>
-                    <option value="Work">Work</option>
-                    <option value="Health">Health</option>
-                  </select>
-                </div>
-
-                <div className="form-group">
-                  <label className="form-label">Priority</label>
-                  <select
-                    name="priority"
-                    value={taskData.priority}
-                    onChange={handleInputChange}
-                    className="form-select"
-                    disabled={isLoading}
-                  >
-                    <option value="Low">Low</option>
-                    <option value="Medium">Medium</option>
-                    <option value="High">High</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="form-row">
-                <div className="form-group">
-                  <label className="form-label">Date</label>
-                  <input
-                    type="date"
-                    name="date"
-                    value={taskData.date}
-                    onChange={handleInputChange}
-                    className="form-input"
-                    required
-                    disabled={isLoading}
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label className="form-label">Time</label>
-                  <input
-                    type="time"
-                    name="time"
-                    value={taskData.time}
-                    onChange={handleInputChange}
-                    className="form-input"
-                    required
-                    disabled={isLoading}
-                  />
-                </div>
-              </div>
-
-              <div className="form-actions">
-                <button
-                  type="button"
-                  onClick={handleCancel}
-                  className="btn btn-secondary"
-                  disabled={isLoading}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="btn btn-primary"
-                  disabled={isLoading}
-                >
-                  {isLoading ? 'Creating...' : 'Add Task'}
-                </button>
-              </div>
-            </form>
+            </div>
           </div>
-        </div>
+
+          {/* Submit Button */}
+          <div className="form-actions">
+            <Link 
+              to="/dashboard" 
+              className="btn btn-secondary btn-large"
+              style={{ marginRight: '12px' }}
+            >
+              Cancel
+            </Link>
+            <button
+              type="submit"
+              className={`btn btn-primary btn-large ${isLoading ? 'loading' : ''}`}
+              disabled={isLoading}
+            >
+              {isLoading ? (
+                <>
+                  <span className="loading-spinner small"></span>
+                  Creating Task...
+                </>
+              ) : (
+                <>
+                  <span>✨</span>
+                  Create Task
+                </>
+              )}
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   );

@@ -1,187 +1,25 @@
-// const { DataTypes } = require('sequelize');
-
-// module.exports = (sequelize) => {
-//   const Task = sequelize.define('Task', {
-//     id: {
-//       type: DataTypes.INTEGER,
-//       primaryKey: true,
-//       autoIncrement: true
-//     },
-//     title: {
-//       type: DataTypes.STRING(100),
-//       allowNull: false,
-//       validate: {
-//         notEmpty: {
-//           msg: 'Task title is required'
-//         },
-//         len: {
-//           args: [1, 100],
-//           msg: 'Task title must be between 1 and 100 characters'
-//         }
-//       }
-//     },
-//     description: {
-//       type: DataTypes.TEXT,
-//       allowNull: true,
-//       validate: {
-//         len: {
-//           args: [0, 500],
-//           msg: 'Description cannot exceed 500 characters'
-//         }
-//       }
-//     },
-//     category: {
-//       type: DataTypes.ENUM('Personal', 'Work', 'Health', 'Education', 'Relaxation'),
-//       defaultValue: 'Personal',
-//       allowNull: false
-//     },
-//     priority: {
-//       type: DataTypes.ENUM('Low', 'Medium', 'High'),
-//       defaultValue: 'Medium',
-//       allowNull: false
-//     },
-//     completed: {
-//       type: DataTypes.BOOLEAN,
-//       defaultValue: false
-//     },
-//     date: {
-//       type: DataTypes.DATEONLY,
-//       allowNull: false,
-//       validate: {
-//         notEmpty: {
-//           msg: 'Task date is required'
-//         },
-//         isDate: {
-//           msg: 'Please provide a valid date'
-//         }
-//       }
-//     },
-//     time: {
-//       type: DataTypes.STRING(5),
-//       allowNull: false,
-//       validate: {
-//         notEmpty: {
-//           msg: 'Task time is required'
-//         },
-//         // is: {
-//         //   args: /^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/,
-//         //   msg: 'Please provide a valid time in HH:MM format'
-//         // }
-//         isValidTime(value) {
-//       const timeRegex = /^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/;
-//       if (!timeRegex.test(value)) {
-//         throw new Error('Please provide a valid time in HH:MM format');
-//       }
-//     }
-//       }
-//     },
-//     userId: {
-//       type: DataTypes.INTEGER,
-//       allowNull: false,
-//       references: {
-//         model: 'users',
-//         key: 'id'
-//       },
-//       onUpdate: 'CASCADE',
-//       onDelete: 'CASCADE'
-//     }
-//   }, {
-//     tableName: 'tasks',
-//     timestamps: true,
-//     indexes: [
-//       {
-//         fields: ['userId']
-//       },
-//       {
-//         fields: ['date']
-//       },
-//       {
-//         fields: ['category']
-//       },
-//       {
-//         fields: ['priority']
-//       },
-//       {
-//         fields: ['completed']
-//       }
-//     ]
-//   });
-
-//   // Instance methods
-//   Task.prototype.toggleComplete = function() {
-//     this.completed = !this.completed;
-//     return this.save();
-//   };
-
-//   // Class methods
-//   Task.findByUser = function(userId, options = {}) {
-//     return this.findAll({
-//       where: { userId },
-//       order: [['date', 'ASC'], ['time', 'ASC']],
-//       ...options
-//     });
-//   };
-
-//   Task.findTodayTasks = function(userId) {
-//     const today = new Date().toISOString().split('T')[0];
-//     return this.findAll({
-//       where: { 
-//         userId,
-//         date: today
-//       },
-//       order: [['time', 'ASC']]
-//     });
-//   };
-
-//   Task.findByCategory = function(userId, category) {
-//     return this.findAll({
-//       where: { 
-//         userId,
-//         category
-//       },
 const mongoose = require('mongoose');
 
 const TaskSchema = new mongoose.Schema({
-  title: {
-    type: String,
-    required: true,
-    maxlength: 100
+  title: { type: String, required: true, trim: true, maxlength: 100 },
+  description: { type: String, trim: true, maxlength: 500, default: '' },
+  category: { 
+    type: String, 
+    enum: ['Personal', 'Work', 'Health', 'Education'], 
+    default: 'Personal' 
   },
-  description: {
-    type: String,
-    maxlength: 500
+  priority: { 
+    type: String, 
+    enum: ['Low', 'Medium', 'High'], 
+    default: 'Medium' 
   },
-  category: {
-    type: String,
-    enum: ['Personal', 'Work', 'Health', 'Education', 'Relaxation'],
-    default: 'Personal',
-    required: true
-  },
-  priority: {
-    type: String,
-    enum: ['Low', 'Medium', 'High'],
-    default: 'Medium',
-    required: true
-  },
-  completed: {
-    type: Boolean,
-    default: false
-  },
-  date: {
-    type: String, // Store as YYYY-MM-DD
-    required: true
-  },
-  time: {
-    type: String, // Store as HH:MM
-    required: true
-  },
-  userEmail: {
-    type: String,
-    required: true
-  }
+  date: { type: String, required: true },
+  time: { type: String, required: true },
+  completed: { type: Boolean, default: false },
+  userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true }
 }, { timestamps: true });
 
-module.exports = mongoose.model('Task', TaskSchema);
+
 
 // Find tasks by category
 TaskSchema.statics.findByCategory = function(userId, category) {
@@ -384,5 +222,4 @@ TaskSchema.statics.searchTasks = function(userId, searchTerm) {
 
 // Create and export the model
 const Task = mongoose.model('Task', TaskSchema);
-
-module.exports = Task;
+module.exports = mongoose.model('Task', TaskSchema);
